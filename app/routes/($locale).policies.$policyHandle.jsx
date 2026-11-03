@@ -1,9 +1,9 @@
 import {json} from '@shopify/remix-oxygen';
 import {useLoaderData} from '@remix-run/react';
+import {getSeoMeta, CacheShort} from '@shopify/hydrogen';
 import invariant from 'tiny-invariant';
-import {getSeoMeta} from '@shopify/hydrogen';
 
-import {routeHeaders} from '~/data/cache';
+import {routeHeaders, CACHE_SHORT} from '~/data/cache';
 import {seoPayload} from '~/lib/seo.server';
 
 export const headers = routeHeaders;
@@ -18,16 +18,18 @@ export async function loader({request, params, context}) {
     m1.toUpperCase(),
   );
 
-  const data = await context.storefront.query(POLICY_CONTENT_QUERY, {
-    variables: {
+  const data = await context.storefront.query(
+    POLICY_CONTENT_QUERY,
+    // Short cache: admin policy edits go live within ~1 minute.
+    {cache: CacheShort(), variables: {
       privacyPolicy: false,
       shippingPolicy: false,
       termsOfService: false,
       refundPolicy: false,
       [policyName]: true,
       language: context.storefront.i18n.language,
-    },
-  });
+    }},
+  );
 
   invariant(data, 'No data returned from Shopify API');
   const policy = data.shop?.[policyName];
@@ -38,7 +40,9 @@ export async function loader({request, params, context}) {
 
   const seo = seoPayload.policy({policy, url: request.url});
 
-  return json({policy, seo});
+  return json({policy, seo}, {
+    headers: {'Cache-Control': CACHE_SHORT},
+  });
 }
 
 /**

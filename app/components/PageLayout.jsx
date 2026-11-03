@@ -1,7 +1,7 @@
-import {useParams, Form, Await, useRouteLoaderData} from '@remix-run/react';
+import {useParams, Form, Await, useRouteLoaderData, useLocation} from '@remix-run/react';
 import useWindowScroll from 'react-use/esm/useWindowScroll';
 import {Disclosure} from '@headlessui/react';
-import {Suspense, useEffect, useMemo} from 'react';
+import {Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {CartForm} from '@shopify/hydrogen';
 import {Text, Heading, Section} from '~/components/Text';
 import {Link} from '~/components/Link';
@@ -20,6 +20,26 @@ import {
 import {useIsHomePath} from '~/lib/utils';
 import {useIsHydrated} from '~/hooks/useIsHydrated';
 import {useCartFetchers} from '~/hooks/useCartFetchers';
+
+/**
+ * Fixed nav entries that wrap the admin (`main-menu`) items: Home is always
+ * leftmost, Contact is always rightmost. Swap CONTACT_URL when there is a
+ * dedicated contact page / WhatsApp number for the BR store.
+ */
+const NAV_HOME = {id: 'nav-home', title: 'Início', to: '/'};
+const NAV_CONTACT = {
+  id: 'nav-contact',
+  title: 'Fale Conosco',
+  to: '/contact',
+};
+
+function buildNavItems(menu) {
+  return [
+    NAV_HOME,
+    ...(menu?.items || []).filter((item) => item.to && item.to !== '/'),
+    NAV_CONTACT,
+  ];
+}
 
 /**
  * @param {LayoutProps}
@@ -59,6 +79,7 @@ export function PageLayout({children, layout}) {
  */
 function Header({title, menu, logo}) {
   const isHome = useIsHomePath();
+  const navItems = useMemo(() => buildNavItems(menu), [menu]);
 
   const {
     isOpen: isCartOpen,
@@ -84,12 +105,12 @@ function Header({title, menu, logo}) {
     <>
       <CartDrawer isOpen={isCartOpen} onClose={closeCart} />
       {menu && (
-        <MenuDrawer isOpen={isMenuOpen} onClose={closeMenu} menu={menu} />
+        <MenuDrawer isOpen={isMenuOpen} onClose={closeMenu} items={navItems} />
       )}
       <DesktopHeader
         isHome={isHome}
         title={title}
-        menu={menu}
+        navItems={navItems}
         logo={logo}
         openCart={openCart}
       />
@@ -175,14 +196,14 @@ function CartDrawer({isOpen, onClose}) {
  * @param {{
  *   isOpen: boolean;
  *   onClose: () => void;
- *   menu: EnhancedMenu;
+ *   items: Array<{id: string; title: string; to: string; target?: string}>;
  * }}
  */
-export function MenuDrawer({isOpen, onClose, menu}) {
+export function MenuDrawer({isOpen, onClose, items}) {
   return (
     <Drawer open={isOpen} onClose={onClose} openFrom="left" heading="Menu">
       <div className="grid">
-        <MenuMobileNav menu={menu} onClose={onClose} />
+        <MenuMobileNav items={items} onClose={onClose} />
       </div>
     </Drawer>
   );
@@ -190,15 +211,15 @@ export function MenuDrawer({isOpen, onClose, menu}) {
 
 /**
  * @param {{
- *   menu: EnhancedMenu;
+ *   items: Array<{id: string; title: string; to: string; target?: string}>;
  *   onClose: () => void;
  * }}
  */
-function MenuMobileNav({menu, onClose}) {
+function MenuMobileNav({items, onClose}) {
   return (
     <nav className="grid gap-4 p-6 sm:gap-6 sm:px-12 sm:py-8">
       {/* Top level menu items */}
-      {(menu?.items || []).map((item) => (
+      {(items || []).map((item) => (
         <span key={item.id} className="block">
           <Link
             to={item.to}
@@ -294,12 +315,12 @@ function MobileHeader({title, isHome, logo, openCart, openMenu}) {
  * @param {{
  *   isHome: boolean;
  *   openCart: () => void;
- *   menu?: EnhancedMenu;
+ *   navItems: Array<{id: string; title: string; to: string; target?: string}>;
  *   title: string;
  *   logo?: ShopLogoData | null;
  * }}
  */
-function DesktopHeader({isHome, menu, openCart, title, logo}) {
+function DesktopHeader({isHome, navItems, openCart, title, logo}) {
   const params = useParams();
   const {y} = useWindowScroll();
   return (
@@ -326,27 +347,8 @@ function DesktopHeader({isHome, menu, openCart, title, logo}) {
           </Link>
         </div>
 
-        {/* Center: top level menu items */}
-        <nav className="flex flex-none items-center gap-9">
-          {(menu?.items || []).map((item) => (
-            <Link
-              key={item.id}
-              to={item.to}
-              target={item.target}
-              prefetch="intent"
-              className={({isActive}) =>
-                [
-                  'relative py-1 text-[15px] font-semibold tracking-tight transition-colors',
-                  isActive
-                    ? 'text-[#e4002b]'
-                    : 'text-neutral-900 hover:text-[#e4002b]',
-                ].join(' ')
-              }
-            >
-              {item.title}
-            </Link>
-          ))}
-        </nav>
+        {/* Center: nav with a sliding underline */}
+        <DesktopNav items={navItems} />
 
         {/* Right: search / account / cart */}
         <div className="flex flex-1 items-center justify-end gap-2">
@@ -375,6 +377,85 @@ function DesktopHeader({isHome, menu, openCart, title, logo}) {
         </div>
       </div>
     </header>
+  );
+}
+
+/**
+ * Desktop nav with a sliding underline. The bar sits under the active item
+ * (Home by default) and glides — at constant speed (linear) — to whichever
+ * item the route matches after each navigation.
+ *
+ * @param {{
+ *   items: Array<{id: string; title: string; to: string; target?: string}>;
+ * }}
+ */
+function DesktopNav({items}) {
+  const location = useLocation();
+  /** @type {React.MutableRefObject<(HTMLElement | null)[]>} */
+  const itemRefs = useRef([]);
+  const [bar, setBar] = useState(null);
+
+  // Which nav item matches the current path (home must match exactly).
+  const activeIndex = useMemo(() => {
+    const path = location.pathname;
+    let idx = 0;
+    items.forEach((item, i) => {
+      if (!item.to || item.to.startsWith('http')) return;
+      if (item.to === '/') {
+        if (path === '/') idx = i;
+      } else if (path === item.to || path.startsWith(`${item.to}/`)) {
+        idx = i;
+      }
+    });
+    return idx;
+  }, [items, location.pathname]);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = itemRefs.current[activeIndex];
+      if (el) setBar({left: el.offsetLeft, width: el.offsetWidth});
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    // Re-measure once webfonts finish loading (text widths shift).
+    document.fonts?.ready?.then(measure).catch(() => {});
+    return () => window.removeEventListener('resize', measure);
+  }, [activeIndex, items]);
+
+  return (
+    <nav className="relative flex flex-none items-center gap-9">
+      {items.map((item, i) => (
+        <span
+          key={item.id}
+          ref={(el) => (itemRefs.current[i] = el)}
+          className="inline-flex"
+        >
+          <Link
+            to={item.to}
+            target={item.target}
+            prefetch="intent"
+            className={`relative py-1 text-[15px] font-semibold tracking-tight transition-colors ${
+              i === activeIndex
+                ? 'text-[#e4002b]'
+                : 'text-neutral-900 hover:text-[#e4002b]'
+            }`}
+          >
+            {item.title}
+          </Link>
+        </span>
+      ))}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 h-[2px] rounded-full bg-[#e4002b]"
+        style={{
+          left: bar?.left ?? 0,
+          width: bar?.width ?? 0,
+          opacity: bar ? 1 : 0,
+          transition:
+            'left 0.35s linear, width 0.35s linear, opacity 0.2s linear',
+        }}
+      />
+    </nav>
   );
 }
 

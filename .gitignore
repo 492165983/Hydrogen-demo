@@ -10,3 +10,6 @@ node_modules
 /.hydrogen
 /.workbuddy
 /.github
+
+# Vite config temp files
+vite.config.js.timestamp-*

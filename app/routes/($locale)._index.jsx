@@ -20,6 +20,7 @@ import {
   TEXT_VIDEO_REVEAL_QUERY,
   mapTextVideoReveal,
 } from '~/lib/text-video-reveal';
+import {NEWSLETTER_QUERY, mapNewsletter} from '~/lib/newsletter';
 import {
   FEATURED_PRODUCT_QUERY,
   mapFeaturedProduct,
@@ -194,6 +195,21 @@ function loadDeferredData({context}) {
       return null;
     });
 
+  // Newsletter block, from `newsletter` metaobjects.
+  // Fails soft: nothing published -> built-in defaults are used.
+  const newsletter = context.storefront
+    .query(NEWSLETTER_QUERY, {
+      variables: {country, language},
+    })
+    .catch((error) => {
+      // eslint-disable-next-line no-console
+      console.error(
+        '[Homepage] Failed to load `newsletter` metaobjects.',
+        error,
+      );
+      return null;
+    });
+
   return {
     featuredProducts,
     secondaryHero,
@@ -201,6 +217,7 @@ function loadDeferredData({context}) {
     videoShowcase,
     textVideoReveal,
     featuredProduct,
+    newsletter,
   };
 }
 
@@ -222,6 +239,7 @@ export default function Homepage() {
     videoShowcase,
     textVideoReveal,
     featuredProduct,
+    newsletter,
   } = useLoaderData();
 
   // TODO: skeletons vs placeholders
@@ -335,7 +353,14 @@ export default function Homepage() {
 
       <FaqSection />
 
-      <NewsletterSection />
+      <Suspense fallback={<NewsletterSection />}>
+        <Await resolve={newsletter}>
+          {(response) => {
+            const props = mapNewsletter(response?.metaobjects?.nodes);
+            return <NewsletterSection {...(props ?? {})} />;
+          }}
+        </Await>
+      </Suspense>
     </>
   );
 }

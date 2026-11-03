@@ -16,6 +16,8 @@ export function NewsletterSection({
   alt = 'Nossa localização',
   /** CSS object-position; the default map image keeps its pin in frame. */
   imagePosition = '36% 40%',
+  /** Where the left image links to (swap from the `newsletter` metaobject). */
+  link = 'https://www.google.com/maps?q=22.674604,%20114.059094',
   eyebrow = 'Newsletter',
   title = 'Ofertas antes de todo mundo',
   description = 'Cadastre seu e-mail e receba lançamentos, cupons e promoções exclusivas da HOTWAV.',
@@ -35,9 +37,9 @@ export function NewsletterSection({
     <section className="pb-16 pt-4 md:pb-20">
       <div className="mx-auto w-full max-w-[1440px] px-6 md:px-10 lg:px-14">
         <div className="grid overflow-hidden rounded-[28px] bg-[#0e0e11] ring-1 ring-white/5 md:grid-cols-2">
-          {/* Left: image (links to the Google Maps address) */}
+          {/* Left: image (links to the address page) */}
           <a
-            href="https://www.google.com/maps?q=22.674604,%20114.059094"
+            href={link}
             target="_blank"
             rel="noopener noreferrer"
             className="relative block h-[240px] overflow-hidden sm:h-[320px] md:h-auto md:min-h-[420px]"

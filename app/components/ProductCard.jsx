@@ -34,7 +34,14 @@ export function ProductCard({
   const firstVariant = flattenConnection(cardProduct.variants)[0];
 
   if (!firstVariant) return null;
-  const {image, price, compareAtPrice} = firstVariant;
+  const {price, compareAtPrice} = firstVariant;
+
+  /**
+   * Always show the product's first media image (the hero/thumbnail shot in the
+   * admin). The first variant's own image is only a fallback — variant images
+   * are often colour- or angle-specific and would make cards inconsistent.
+   */
+  const image = cardProduct.featuredImage ?? firstVariant.image;
 
   if (label) {
     badge = label;

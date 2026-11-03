@@ -1,10 +1,10 @@
 import {json} from '@shopify/remix-oxygen';
 import {useLoaderData} from '@remix-run/react';
+import {getSeoMeta, CacheShort} from '@shopify/hydrogen';
 import invariant from 'tiny-invariant';
-import {getSeoMeta} from '@shopify/hydrogen';
 
 import {PageHeader} from '~/components/Text';
-import {routeHeaders} from '~/data/cache';
+import {routeHeaders, CACHE_SHORT} from '~/data/cache';
 import {seoPayload} from '~/lib/seo.server';
 
 export const headers = routeHeaders;
@@ -16,6 +16,8 @@ export async function loader({request, params, context}) {
   invariant(params.pageHandle, 'Missing page handle');
 
   const {page} = await context.storefront.query(PAGE_QUERY, {
+    // Short cache: admin page edits go live within ~1 minute.
+    cache: CacheShort(),
     variables: {
       handle: params.pageHandle,
       language: context.storefront.i18n.language,
@@ -28,7 +30,7 @@ export async function loader({request, params, context}) {
 
   const seo = seoPayload.page({page, url: request.url});
 
-  return json({page, seo});
+  return json({page, seo}, {headers: {'Cache-Control': CACHE_SHORT}});
 }
 
 /**

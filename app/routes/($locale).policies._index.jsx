@@ -1,11 +1,11 @@
 import {json} from '@shopify/remix-oxygen';
 import {useLoaderData} from '@remix-run/react';
+import {getSeoMeta, CacheShort} from '@shopify/hydrogen';
 import invariant from 'tiny-invariant';
-import {getSeoMeta} from '@shopify/hydrogen';
 
 import {PageHeader, Section, Heading} from '~/components/Text';
 import {Link} from '~/components/Link';
-import {routeHeaders} from '~/data/cache';
+import {routeHeaders, CACHE_SHORT} from '~/data/cache';
 import {seoPayload} from '~/lib/seo.server';
 
 export const headers = routeHeaders;
@@ -14,7 +14,7 @@ export const headers = routeHeaders;
  * @param {LoaderFunctionArgs}
  */
 export async function loader({request, context: {storefront}}) {
-  const data = await storefront.query(POLICIES_QUERY);
+  const data = await storefront.query(POLICIES_QUERY, {cache: CacheShort()});
 
   invariant(data, 'No data returned from Shopify API');
   const policies = Object.values(data.shop).filter(Boolean);
@@ -25,10 +25,13 @@ export async function loader({request, context: {storefront}}) {
 
   const seo = seoPayload.policies({policies, url: request.url});
 
-  return json({
-    policies,
-    seo,
-  });
+  return json(
+    {
+      policies,
+      seo,
+    },
+    {headers: {'Cache-Control': CACHE_SHORT}},
+  );
 }
 
 /**
