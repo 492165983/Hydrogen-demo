@@ -578,6 +578,7 @@ function Footer({shop}) {
    */
   const policyLinks = [
     {title: 'Política de Garantia', to: '/pages/warranty-policy'},
+    {title: 'Política de Privacidade', to: '/pages/privacy-policy'}
   ];
 
 
