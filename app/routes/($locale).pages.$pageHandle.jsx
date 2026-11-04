@@ -3,7 +3,6 @@ import {useLoaderData} from '@remix-run/react';
 import {getSeoMeta, CacheShort} from '@shopify/hydrogen';
 import invariant from 'tiny-invariant';
 
-import {PageHeader} from '~/components/Text';
 import {routeHeaders, CACHE_SHORT} from '~/data/cache';
 import {seoPayload} from '~/lib/seo.server';
 
@@ -45,14 +44,18 @@ export default function Page() {
   const {page} = useLoaderData();
 
   return (
-    <>
-      <PageHeader heading={page.title}>
-        <div
-          dangerouslySetInnerHTML={{__html: page.body}}
-          className="prose dark:prose-invert"
-        />
-      </PageHeader>
-    </>
+    <div className="mx-auto w-full max-w-[920px] px-4 py-10 md:py-14">
+      <h1 className="text-center font-sans text-3xl font-extrabold tracking-tight text-primary md:text-4xl">
+        {page.title}
+      </h1>
+      <div className="mt-3 flex justify-center">
+        <span className="h-1 w-12 rounded-full bg-[#e4002b]" />
+      </div>
+      <div
+        dangerouslySetInnerHTML={{__html: page.body}}
+        className="policy-prose mt-10"
+      />
+    </div>
   );
 }
 

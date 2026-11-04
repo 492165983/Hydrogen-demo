@@ -568,24 +568,18 @@ function Footer({shop}) {
     {title: 'Todos os Produtos', to: '/products'},
   ];
 
+  /**
+   * Footer policy column.
+   *
+   * Policy content lives in **custom pages** (`/pages/<handle>`) instead of the
+   * Settings → Policies entries: the store's original language is Chinese, so
+   * anything edited there never reaches the Portuguese storefront. Only the
+   * warranty page is listed for now — add more `{title, to}` items here later.
+   */
   const policyLinks = [
-    shop?.privacyPolicy && {
-      title: 'Política de Privacidade',
-      to: `/policies/${shop.privacyPolicy.handle}`,
-    },
-    shop?.refundPolicy && {
-      title: 'Devolução e Reembolso',
-      to: `/policies/${shop.refundPolicy.handle}`,
-    },
-    shop?.shippingPolicy && {
-      title: 'Política de Envio',
-      to: `/policies/${shop.shippingPolicy.handle}`,
-    },
-    shop?.termsOfService && {
-      title: 'Termos de Serviço',
-      to: `/policies/${shop.termsOfService.handle}`,
-    },
-  ].filter(Boolean);
+    {title: 'Política de Garantia', to: '/pages/warranty-policy'},
+  ];
+
 
   const socials = [
     {name: 'Facebook', href: 'https://www.facebook.com/HOTWAV.OFFICIAL/', icon: IconFacebook},
