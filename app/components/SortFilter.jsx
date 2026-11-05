@@ -32,7 +32,7 @@ export function SortFilter({
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="w-full">
+    <div className="w-full mx-auto max-w-[1440px] ">
       {/* Top bar: filters toggle (mobile) + sort */}
       <div className="flex items-center justify-between border-b border-primary/10 pb-3 mb-6">
         <button

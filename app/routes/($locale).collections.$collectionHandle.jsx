@@ -224,14 +224,14 @@ export default function Collection() {
   const {ref, inView} = useInView();
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-4 md:px-8 py-6">
+    <div className="mx-auto w-full px-4 md:px-8 py-6">
       {/* Collection banner */}
       {collection.image && (
         <div className="relative mb-8 overflow-hidden rounded-lg">
           <Image
             data={collection.image}
             sizes="100vw"
-            className="h-48 w-full object-cover md:h-64"
+            className="h-48 w-full object-cover md:min-h-[40rem] md:h-auto"
             alt={collection.image.altText || collection.title}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
