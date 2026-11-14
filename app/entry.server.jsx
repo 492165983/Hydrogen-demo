@@ -37,11 +37,30 @@ export default async function handleRequest(
       'https://www.youtube-nocookie.com',
       'https://player.vimeo.com',
     ],
+    // Landing pages are harvested from the main site (hotwav.com), whose images
+    // are served from its own domain (e.g. https://www.hotwav.com/cdn/shop/files/…)
+    // instead of cdn.shopify.com — without these the browser blocks every image.
+    imgSrc: [
+      'self',
+      'data:',
+      'blob:',
+      'https://cdn.shopify.com',
+      'https://shopify.com',
+      'https://hotwav.com',
+      'https://*.hotwav.com',
+      'https://hotwav-br.com',
+      'https://*.hotwav-br.com',
+      'https://kkvfbd-ny.myshopify.com',
+      'https://*.myshopify.com',
+    ],
     // Shopify-hosted videos (Content -> Files) are served from the store's
-    // primary domain (hotwav-br.com), not cdn.shopify.com.
+    // primary domain (hotwav-br.com), not cdn.shopify.com. Videos embedded in
+    // landing pages may also live on the main site's domain.
     mediaSrc: [
       'self',
       'https://cdn.shopify.com',
+      'https://hotwav.com',
+      'https://*.hotwav.com',
       'https://hotwav-br.com',
       'https://*.hotwav-br.com',
       'https://kkvfbd-ny.myshopify.com',
